@@ -40,5 +40,26 @@ pub(crate) fn deserialize(
     ptr: *mut crate::ffi::PyObject,
 ) -> Result<NonNull<crate::ffi::PyObject>, DeserializeError<'static>> {
     let deserializer = Deserializer::from_pyobject(ptr)?;
+    // Parsing allocates, which can run Python code on older CPython (a garbage
+    // collection finalizer) that releases or resizes the input. Hold an export on it.
+    #[cfg(all(CPython, not(Py_GIL_DISABLED)))]
+    let _export = export_mutable_input(ptr)?;
     deserializer.deserialize()
+}
+
+#[cfg(all(CPython, not(Py_GIL_DISABLED)))]
+#[inline]
+fn export_mutable_input(
+    ptr: *mut crate::ffi::PyObject,
+) -> Result<Option<crate::ffi::PyBufferExport>, DeserializeError<'static>> {
+    if crate::ffi::PyBytesRef::from_ptr(ptr).is_ok() || PyStrRef::from_ptr(ptr).is_ok() {
+        Ok(None)
+    } else if let Some(export) = crate::ffi::PyBufferExport::new(ptr) {
+        Ok(Some(export))
+    } else {
+        cold_path!();
+        Err(DeserializeError::invalid(std::borrow::Cow::Borrowed(
+            super::input::INPUT_TYPE_MESSAGE,
+        )))
+    }
 }

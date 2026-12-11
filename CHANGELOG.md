@@ -1,6 +1,23 @@
 # Changelog
 
 
+## Unreleased
+
+### Fixed
+
+- Fix use-after-free in `loads()` of a released `memoryview`
+(PYSEC-2026-4405, CVE-2026-111189). `loads()` also holds a buffer export on
+`bytearray` and `memoryview` input while it parses.
+- Fix heap buffer overflow in `dumps()` closing nested arrays and maps
+(PYSEC-2026-4406, CVE-2026-120506).
+- Fix heap buffer overflow in `dumps()` of strings followed by numbers
+(PYSEC-2026-4404, CVE-2026-111186).
+- Fix heap buffer overflow in `dumps()` of `numpy.float64` arrays with
+`OPT_SERIALIZE_NUMPY` (no advisory).
+- Fix `loads()` substituting an object key for another with the same 64-bit
+hash (PYSEC-2026-4403, CVE-2026-111182).
+
+
 ## 3.13.0 - 2026-08-17
 
 ### Changed

@@ -100,15 +100,15 @@ pub(crate) use pyo3_ffi::{PyObject_CallMethodNoArgs, PyObject_CallMethodOneArg};
 
 #[cfg(all(CPython, not(Py_GIL_DISABLED)))]
 pub(crate) use pyo3_ffi::{
-    Py_buffer, PyBuffer_IsContiguous, PyByteArray_AsString, PyByteArray_Size, PyByteArray_Type,
-    PyMemoryView_Type,
+    Py_buffer, PyBUF_SIMPLE, PyBuffer_IsContiguous, PyBuffer_Release, PyByteArray_AsString,
+    PyByteArray_Size, PyByteArray_Type, PyMemoryView_Type, PyObject_GetBuffer,
 };
 
 #[cfg(not(CPython))]
 pub(crate) use pyo3_ffi::{PyDateTime_DATE_GET_TZINFO, PyDict_SetItem, PyObject_Hash};
 
 #[cfg(all(CPython, not(Py_GIL_DISABLED)))]
-pub(crate) use buffer::PyMemoryView_GET_BUFFER;
+pub(crate) use buffer::{PyBufferExport, PyMemoryView_GET_BUFFER, PyMemoryView_IsReleased};
 
 #[cfg(not(feature = "inline_str"))]
 pub(crate) use pyo3_ffi::{PyUnicode_DATA, PyUnicode_KIND};

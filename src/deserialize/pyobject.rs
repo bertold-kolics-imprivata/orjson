@@ -25,7 +25,13 @@ pub(crate) fn get_unicode_key(key_str: &str) -> PyStrRef {
                         ))
                     },
                 );
-            entry.get()
+            // the cache is indexed by a 64-bit hash, so a hit is not proof of an equal key
+            if entry.matches(key_str) {
+                entry.get()
+            } else {
+                cold_path!();
+                PyStrRef::from_str_with_hash(key_str)
+            }
         }
     }
 }

@@ -298,6 +298,8 @@ impl WriteFormatter for CompactFormatter {
 
     #[inline]
     fn array_close(writer: &mut BytesWriter) {
+        // closers of deeply nested containers are not covered by earlier reservations
+        writer.reserve(OVERALLOCATION);
         debug_assert!(writer.remaining_mut() > 8);
         writer.put_u8(b']');
     }
@@ -316,6 +318,7 @@ impl WriteFormatter for CompactFormatter {
 
     #[inline]
     fn map_close(writer: &mut BytesWriter) {
+        writer.reserve(OVERALLOCATION);
         debug_assert!(writer.remaining_mut() > 8);
         writer.put_u8(b'}');
     }
