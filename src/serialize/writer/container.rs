@@ -634,6 +634,8 @@ where
 
     #[inline(always)]
     pub fn serialize(&mut self, ptr: *mut PyObject) -> Result<(), SerializeError> {
+        // earlier items, e.g., long strings, may have consumed the container's reservation
+        self.writer.reserve(PER_ITEM_RESERVE);
         match pyobject_to_obtype_likely(PyTypeRef::from_pyobject(ptr)) {
             Some(ObType::Str) => {
                 self.serialize_str(unsafe { PyStrRef::from_ptr_unchecked(ptr) })?

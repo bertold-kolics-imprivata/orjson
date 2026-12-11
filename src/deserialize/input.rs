@@ -3,20 +3,20 @@
 
 use crate::deserialize::DeserializeError;
 #[cfg(all(CPython, not(Py_GIL_DISABLED)))]
-use crate::ffi::{PyByteArrayRef, PyMemoryViewRef};
+use crate::ffi::{PyByteArrayRef, PyMemoryViewRef, PyMemoryViewRefError};
 use crate::ffi::{PyBytesRef, PyStrRef};
 use std::borrow::Cow;
 
 const INVALID_STR: &str = "str is not valid UTF-8: surrogates not allowed";
 
 #[cfg(all(CPython, not(Py_GIL_DISABLED)))]
-const INPUT_TYPE_MESSAGE: &str = "Input must be bytes, bytearray, memoryview, or str";
+pub(super) const INPUT_TYPE_MESSAGE: &str = "Input must be bytes, bytearray, memoryview, or str";
 
 #[cfg(all(CPython, Py_GIL_DISABLED))]
-const INPUT_TYPE_MESSAGE: &str = "Input must be bytes or str";
+pub(super) const INPUT_TYPE_MESSAGE: &str = "Input must be bytes or str";
 
 #[cfg(not(CPython))]
-const INPUT_TYPE_MESSAGE: &str = "Input must be bytes, bytearray, or str";
+pub(super) const INPUT_TYPE_MESSAGE: &str = "Input must be bytes, bytearray, or str";
 
 #[cfg_attr(not(Py_GIL_DISABLED), repr(transparent))]
 pub struct Utf8Buffer {
@@ -34,10 +34,14 @@ impl Utf8Buffer {
             Ok(ob.as_str())
         } else if let Ok(ob) = PyByteArrayRef::from_ptr(ptr) {
             Ok(ob.as_str())
-        } else if let Ok(ob) = PyMemoryViewRef::from_ptr(ptr) {
-            Ok(ob.as_str())
         } else {
-            Err(DeserializeError::invalid(Cow::Borrowed(INPUT_TYPE_MESSAGE)))
+            match PyMemoryViewRef::from_ptr(ptr) {
+                Ok(ob) => Ok(ob.as_str()),
+                Err(PyMemoryViewRefError::Released) => Err(DeserializeError::invalid(
+                    Cow::Borrowed("memoryview is released"),
+                )),
+                Err(_) => Err(DeserializeError::invalid(Cow::Borrowed(INPUT_TYPE_MESSAGE))),
+            }
         }
     }
 
@@ -73,7 +77,7 @@ impl Utf8Buffer {
                 cold_path!();
                 Err(DeserializeError::invalid(Cow::Borrowed(INVALID_STR)))
             }
-            Err(_) => Err(DeserializeError::invalid(Cow::Borrowed(INPUT_TYPE_MESSAGE))),
+            Err(err) => Err(err),
         }
     }
 

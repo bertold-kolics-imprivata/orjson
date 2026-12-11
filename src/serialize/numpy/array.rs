@@ -285,7 +285,9 @@ impl<'a> NumpyF64Array<'a> {
     #[cold]
     #[inline(never)]
     pub fn write<F: WriteFormatter>(&self, buf: &mut BytesWriter) {
-        F::reserve_array(buf, self.data.len(), core::mem::size_of::<f64>());
+        // a float64 is up to 24 characters plus a separator, more than size_of;
+        // reserve_array adds 16 to the per-item size, so this is 32 bytes per item
+        F::reserve_array(buf, self.data.len(), 16);
         F::array_open(buf);
         let mut repeating = false;
         for &each in self.data.iter().fuse() {

@@ -17,6 +17,9 @@ impl CachedKey {
     pub const fn new(ptr: PyStrRef) -> CachedKey {
         CachedKey { ptr: ptr }
     }
+    pub fn matches(&self, key: &str) -> bool {
+        self.ptr.as_str() == Some(key)
+    }
     pub fn get(&mut self) -> PyStrRef {
         let ptr = self.ptr.as_ptr();
         unsafe {
